@@ -1,0 +1,141 @@
+"use strict";
+
+const es = {
+  demo: "Demostración sintética", title: "Disponibilidad y acceso alimentario",
+  territory: "Territorio", period: "Mes", export: "Exportar CSV", chart: "Acceso alimentario de los hogares",
+  reading: "Porcentaje de hogares de la muestra cuyo presupuesto mensual cubre la canasta ficticia.",
+  table: "Indicadores territoriales", net: "Oferta neta (kg)", perPerson: "kg/persona",
+  coverage: "Cobertura (%)", households: "Hogares", access: "Acceso (%)",
+  suppression: "Los resultados familiares suprimidos se muestran con un guion.",
+  source: "Fuente", date: "Períodos de los datos", method: "Método", confidence: "Confianza",
+  all: "Todos", unavailable: "Sin información", loading: "Cargando datos…", failed: "No se pudieron cargar los datos.",
+  empty: "No hay resultados para estos filtros.", hidden: "Acceso suprimido",
+  filters: "Filtros", otherLanguage: "English", otherLang: "en",
+};
+const en = {
+  demo: "Synthetic demonstration", title: "Food availability and access",
+  territory: "Territory", period: "Month", export: "Export CSV", chart: "Household food access",
+  reading: "Share of sampled households whose monthly budget covers the fictional basket.",
+  table: "Territorial indicators", net: "Net supply (kg)", perPerson: "kg/person",
+  coverage: "Coverage (%)", households: "Households", access: "Access (%)",
+  suppression: "Suppressed household results are shown with a dash.",
+  source: "Source", date: "Data periods", method: "Method", confidence: "Confidence",
+  all: "All", unavailable: "Unavailable", loading: "Loading data…", failed: "Data could not be loaded.",
+  empty: "No results match these filters.", hidden: "Access suppressed",
+  filters: "Filters", otherLanguage: "Español", otherLang: "es",
+};
+const byId = (id) => document.getElementById(id);
+const columns = ["territorio", "mes", "oferta_neta_kg", "oferta_kg_por_persona", "cobertura_pct", "hogares", "acceso_pct"];
+let language = "es";
+let data;
+let failed = false;
+
+function selectedRows() {
+  const territory = byId("territory").value;
+  const period = byId("period").value;
+  return data.rows.filter((row) => (!territory || row.territorio === territory) && (!period || row.mes === period));
+}
+
+function render() {
+  const t = language === "es" ? es : en;
+  const formatter = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  document.documentElement.lang = language;
+  document.title = "DeltaX · " + t.title;
+  document.querySelectorAll("[data-label]").forEach((element) => { element.textContent = t[element.dataset.label]; });
+  byId("language").lang = t.otherLang;
+  byId("language").textContent = t.otherLanguage;
+  byId("filters").setAttribute("aria-label", t.filters);
+  byId("table-region").setAttribute("aria-label", t.table);
+  byId("status").textContent = failed ? t.failed : t.loading;
+  if (!data) {
+    for (const id of ["source", "date", "method", "confidence"]) {
+      byId(id).textContent = t.unavailable;
+    }
+    return;
+  }
+  for (const id of ["territory", "period"]) {
+    byId(id).options[0].textContent = t.all;
+  }
+  byId("source").textContent = data.source === "demo" ? t.demo : data.source;
+  byId("date").textContent = [...new Set(data.rows.map((row) => row.mes))].sort().join(", ") || t.unavailable;
+  byId("method").textContent = data.method ?? t.unavailable;
+  byId("confidence").textContent = data.confidence ?? t.unavailable;
+  const rows = selectedRows();
+  byId("status").textContent = rows.length ? "" : t.empty;
+  byId("results").hidden = !rows.length;
+  byId("download").disabled = !rows.length;
+  byId("rows").replaceChildren(...rows.map((row) => {
+    const tr = document.createElement("tr");
+    for (const key of columns) {
+      const value = row[key];
+      tr.insertCell().textContent = typeof value === "number" ? formatter.format(value) : (value ?? "—");
+    }
+    return tr;
+  }));
+  byId("chart").replaceChildren(...rows.map((row) => {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = row.territorio + " · " + row.mes;
+    const value = document.createElement("span");
+    if (row.acceso_pct == null) {
+      value.textContent = t.hidden;
+      item.classList.add("suppressed");
+      item.append(name, value);
+    } else {
+      const bar = document.createElement("progress");
+      bar.max = 100;
+      bar.value = row.acceso_pct;
+      bar.setAttribute("aria-hidden", "true");
+      value.textContent = formatter.format(row.acceso_pct) + " %";
+      item.append(name, bar, value);
+    }
+    return item;
+  }));
+}
+
+function fillFilter(id, key) {
+  const select = byId(id);
+  const values = [...new Set(data.rows.map((row) => row[key]))].sort();
+  select.replaceChildren(new Option("", ""), ...values.map((value) => new Option(value, value)));
+  select.disabled = false;
+  select.addEventListener("change", render);
+}
+
+function csvCell(value) {
+  if (value == null) return "";
+  if (typeof value === "number") return String(value);
+  const text = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+  return '"' + text.replaceAll('"', '""') + '"';
+}
+
+byId("language").addEventListener("click", () => {
+  language = language === "es" ? "en" : "es";
+  render();
+});
+byId("download").addEventListener("click", () => {
+  const headings = ["source", "method", "confidence", ...columns];
+  const lines = selectedRows().map((row) => headings.map((key) => csvCell(row[key] ?? data[key])).join(","));
+  const file = new Blob([[headings.join(","), ...lines].join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "deltax-foodsecurity-demo.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+render();
+fetch("data.json")
+  .then((response) => {
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  })
+  .then((payload) => {
+    if (payload.source !== "demo" || !Array.isArray(payload.rows)) throw new Error("Invalid demo dataset");
+    data = payload;
+    fillFilter("territory", "territorio");
+    fillFilter("period", "mes");
+    render();
+  })
+  .catch(() => {
+    failed = true;
+    render();
+  });

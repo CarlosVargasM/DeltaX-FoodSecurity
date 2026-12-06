@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeltaX · Seguridad alimentaria</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./">Delta<span>X</span></a>
+    <button id="language" type="button" lang="en">English</button>
+  </header>
+  <main>
+    <p class="badge" data-label="demo">Demostración sintética</p>
+    <h1 data-label="title">Disponibilidad y acceso alimentario</h1>
+    <section class="filters" aria-label="Filtros" id="filters">
+      <label><span data-label="territory">Territorio</span> <select id="territory" disabled></select></label>
+      <label><span data-label="period">Mes</span> <select id="period" disabled></select></label>
+      <button type="button" id="download" data-label="export" disabled>Exportar CSV</button>
+    </section>
+    <p id="status" role="status"></p>
+    <section id="results" hidden>
+      <figure>
+        <figcaption data-label="chart">Acceso alimentario de los hogares</figcaption>
+        <p data-label="reading">Porcentaje de hogares de la muestra cuyo presupuesto mensual cubre la canasta ficticia.</p>
+        <ul id="chart" class="chart"></ul>
+      </figure>
+      <div class="table" tabindex="0" role="region" id="table-region" aria-label="Indicadores territoriales">
+        <table>
+          <caption data-label="table">Indicadores territoriales</caption>
+          <thead><tr>
+            <th scope="col" data-label="territory">Territorio</th>
+            <th scope="col" data-label="period">Mes</th>
+            <th scope="col" data-label="net">Oferta neta (kg)</th>
+            <th scope="col" data-label="perPerson">kg/persona</th>
+            <th scope="col" data-label="coverage">Cobertura (%)</th>
+            <th scope="col" data-label="households">Hogares</th>
+            <th scope="col" data-label="access">Acceso (%)</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note" data-label="suppression">Los resultados familiares suprimidos se muestran con un guion.</p>
+    </section>
+    <footer>
+      <dl>
+        <dt data-label="source">Fuente</dt><dd id="source"></dd>
+        <dt data-label="date">Períodos de los datos</dt><dd id="date"></dd>
+        <dt data-label="method">Método</dt><dd id="method"></dd>
+        <dt data-label="confidence">Confianza</dt><dd id="confidence"></dd>
+      </dl>
+    </footer>
+  </main>
+</body>
+</html>

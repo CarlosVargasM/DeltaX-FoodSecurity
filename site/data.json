@@ -1,0 +1,43 @@
+{
+  "source": "demo",
+  "method": "fixed-cohort-price-ratio-v1",
+  "confidence": null,
+  "rows": [
+    {
+      "territorio": "Territorio ficticio A",
+      "mes": "2025-12",
+      "oferta_neta_kg": 900,
+      "oferta_kg_por_persona": 9.0,
+      "cobertura_pct": 90.0,
+      "hogares": 10,
+      "acceso_pct": 50.0
+    },
+    {
+      "territorio": "Territorio ficticio A",
+      "mes": "2026-01",
+      "oferta_neta_kg": 1100,
+      "oferta_kg_por_persona": 11.0,
+      "cobertura_pct": 110.0,
+      "hogares": 10,
+      "acceso_pct": 70.0
+    },
+    {
+      "territorio": "Territorio ficticio B",
+      "mes": "2025-12",
+      "oferta_neta_kg": 650,
+      "oferta_kg_por_persona": 6.5,
+      "cobertura_pct": 65.0,
+      "hogares": 10,
+      "acceso_pct": 40.0
+    },
+    {
+      "territorio": "Territorio ficticio B",
+      "mes": "2026-01",
+      "oferta_neta_kg": 750,
+      "oferta_kg_por_persona": 7.5,
+      "cobertura_pct": 75.0,
+      "hogares": null,
+      "acceso_pct": null
+    }
+  ]
+}

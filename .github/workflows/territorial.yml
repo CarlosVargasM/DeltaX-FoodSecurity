@@ -30,6 +30,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: test
+    outputs:
+      page_url: ${{ steps.deploy.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -40,3 +42,18 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deploy
+
+  verify-pages:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/verify_pages.py "$PAGES_URL"
+        env:
+          PAGES_URL: ${{ needs.deploy.outputs.page_url }}

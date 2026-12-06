@@ -34,7 +34,9 @@ const registry = (() => {
     const form = byId("pilot-form");
     let saved = read(pilotsKey, []);
     let points = null;
-    let active = read(selectionKey, "");
+    const publicSelection = (value) => base.some((item) => item.coverage === "demo" && key(item) === value);
+    const sharedSelection = new URLSearchParams(location.hash.slice(1)).get("territory");
+    let active = publicSelection(sharedSelection) ? sharedSelection : read(selectionKey, "");
     let message = "";
     const items = () => [...base, ...saved];
     const matches = (item) => normalize(item.name).includes(normalize(byId("territory-search").value.trim())) &&
@@ -44,6 +46,11 @@ const registry = (() => {
     function select(value) {
       write(selectionKey, value);
       active = value;
+      const context = new URLSearchParams(location.hash.slice(1));
+      if (context.has("territory") && context.get("territory") !== value) {
+        context.delete("territory");
+        history.replaceState(null, "", context.size ? "#" + context : location.pathname + location.search);
+      }
       render();
     }
 
@@ -108,6 +115,13 @@ const registry = (() => {
           t.version + " " + selected.version, t.resolution + " " + (selected.resolution ?? t.unavailable),
           t.spatialCoverage + " " + (selected.coverage === "demo" ? t.demo : selected.coverage ?? t.unavailable)].join(" · ")
         : t.registryHint;
+      const share = byId("share-territory");
+      share.hidden = !publicSelection(main.value);
+      if (share.hidden) {
+        share.removeAttribute("href");
+      } else {
+        share.href = "#" + new URLSearchParams({territory: main.value});
+      }
       const request = byId("request-run");
       request.hidden = !selected || hasResults;
       const runKey = requestPrefix + JSON.stringify([main.value, period]);
@@ -175,6 +189,10 @@ const registry = (() => {
     compare.onchange = render;
     byId("territory-search").oninput = render;
     byId("territory-type").onchange = render;
+    window.addEventListener("hashchange", () => {
+      const value = new URLSearchParams(location.hash.slice(1)).get("territory");
+      if (publicSelection(value)) select(value);
+    });
     window.addEventListener("storage", (event) => {
       if (event.key === selectionKey) active = read(selectionKey, "");
       if (event.key === pilotsKey) saved = read(pilotsKey, []);

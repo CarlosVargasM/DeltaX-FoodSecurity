@@ -1,6 +1,7 @@
 "use strict";
 
 const es = {
+  territoryLink: "Enlace al territorio demo",
   registry: "Registro territorial", search: "Buscar por nombre", level: "Nivel territorial", compare: "Comparar con",
   noComparison: "Sin comparación", map: "Mapa territorial esquemático", version: "Versión", resolution: "Resolución",
   spatialCoverage: "Cobertura de la fuente", registryHint: "Selecciona un territorio para consultar su procedencia.",
@@ -20,6 +21,7 @@ const es = {
   filters: "Filtros", otherLanguage: "English", otherLang: "en",
 };
 const en = {
+  territoryLink: "Demo territory link",
   registry: "Territory registry", search: "Search by name", level: "Territory level", compare: "Compare with",
   noComparison: "No comparison", map: "Schematic territory map", version: "Version", resolution: "Resolution",
   spatialCoverage: "Source coverage", registryHint: "Select a territory to see its provenance.",

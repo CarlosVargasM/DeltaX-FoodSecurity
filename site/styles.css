@@ -70,3 +70,5 @@ dd { margin: 0; }
 #territory-map path.active, #territory-map path:focus-visible { fill: #ffda57; outline: none; }
 #territory-map path.comparison { stroke: white; stroke-width: 4; }
 #territory-map polyline { fill: none; stroke: white; stroke-width: 2; pointer-events: none; }
+
+#share-territory { color: var(--accent); }

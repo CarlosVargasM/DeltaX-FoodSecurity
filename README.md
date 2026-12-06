@@ -104,3 +104,9 @@ hace falta un servicio autenticado para ejecutarlas.
 Quedan pendientes la conexión al registro central, los límites oficiales,
 las dos geometrías de San Carlos Dos, el procesamiento de nuevas ejecuciones
 y la verificación de un enlace de acceso.
+
+Los territorios de demostración publicados ofrecen un enlace directo que abre
+su versión en otro navegador. El fragmento `#territory=` contiene únicamente
+la pareja JSON de identificador y versión del catálogo demo, codificada para
+URL. Los pilotos dibujados quedan fuera de los enlaces; sus nombres y
+geometrías se guardan en el navegador.

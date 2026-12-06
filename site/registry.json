@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "territories": [
+    {"id":"demo:territory-a","name":"Territorio ficticio A","type":"farm","version":1,"source":"DeltaX FoodSecurity · demo","date":"2026-01","resolution":null,"coverage":"demo","geometry":{"type":"Polygon","coordinates":[[[-3,0],[-1,0],[-1,2],[-3,2],[-3,0]]]}},
+    {"id":"demo:territory-b","name":"Territorio ficticio B","type":"community","version":1,"source":"DeltaX FoodSecurity · demo","date":"2026-01","resolution":null,"coverage":"demo","geometry":{"type":"Polygon","coordinates":[[[1,0],[3,0],[3,2],[1,2],[1,0]]]}}
+  ]
+}

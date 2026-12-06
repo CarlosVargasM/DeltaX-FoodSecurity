@@ -10,10 +10,10 @@ MIN_HOGARES = 10
 CESTA_CLP = 50000
 # Presupuestos mensuales ficticios. El orden no identifica ni vincula hogares.
 COHORTES = (
-    (replace(EJEMPLOS[0], mes="2025-12", produccion_kg=800), (40000,) * 5 + (60000,) * 5),
-    (EJEMPLOS[0], (40000,) * 3 + (50000,) * 7),
-    (replace(EJEMPLOS[1], mes="2025-12", produccion_kg=500), (40000,) * 6 + (60000,) * 4),
-    (EJEMPLOS[1], (40000,) * 3 + (60000,) * 4),
+    ("demo:territory-a", replace(EJEMPLOS[0], mes="2025-12", produccion_kg=800), (40000,) * 5 + (60000,) * 5),
+    ("demo:territory-a", EJEMPLOS[0], (40000,) * 3 + (50000,) * 7),
+    ("demo:territory-b", replace(EJEMPLOS[1], mes="2025-12", produccion_kg=500), (40000,) * 6 + (60000,) * 4),
+    ("demo:territory-b", EJEMPLOS[1], (40000,) * 3 + (60000,) * 4),
 )
 
 
@@ -34,8 +34,13 @@ def publicacion():
         "method": "fixed-cohort-price-ratio-v1",
         "confidence": None,
         "rows": [
-            {**balance.indicadores(), **acceso(presupuestos, CESTA_CLP)}
-            for balance, presupuestos in COHORTES
+            {
+                **balance.indicadores(),
+                "territory_id": territory_id,
+                "territory_version": 1,
+                **acceso(presupuestos, CESTA_CLP),
+            }
+            for territory_id, balance, presupuestos in COHORTES
         ],
     }
 

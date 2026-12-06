@@ -20,13 +20,17 @@ class TestTerritorial(unittest.TestCase):
         self.assertEqual(datos, publicacion())
         self.assertEqual(datos["source"], "demo")
         self.assertIsNone(datos["confidence"])
+        registro = json.loads(Path(__file__).with_name("site").joinpath("registry.json").read_text())
+        territorios = {(item["id"], item["version"]): item for item in registro["territories"]}
+        self.assertEqual(len(territorios), len(registro["territories"]))
         claves = set()
         for fila in datos["rows"]:
-            clave = (fila["territorio"], fila["mes"])
+            clave = (fila["territory_id"], fila["territory_version"], fila["mes"])
             self.assertNotIn(clave, claves)
+            self.assertEqual(territorios[clave[:2]]["name"], fila["territorio"])
             claves.add(clave)
             self.assertEqual(set(fila), {
                 "territorio", "mes", "oferta_neta_kg", "oferta_kg_por_persona",
-                "cobertura_pct", "hogares", "acceso_pct",
+                "cobertura_pct", "hogares", "acceso_pct", "territory_id", "territory_version",
             })
         self.assertIsNone(datos["rows"][-1]["acceso_pct"])

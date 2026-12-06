@@ -77,3 +77,30 @@ El repositorio de partida solo contiene territorios ficticios y no contiene
 geometrías ni datos del piloto San Carlos Dos. La escala publicada es territorio
 demo. Mapas 2D y 3D, filtros por productor, permisos de datos y modelado de
 proyecciones requieren insumos y decisiones de publicación adicionales.
+
+## Selector territorial
+
+El tablero carga `site/registry.json` al abrirse. La interfaz permite buscar
+por nombre y nivel, seleccionar un polígono, comparar territorios para un mes
+o todos los meses, y registrar y recuperar pilotos dibujados. El mapa demo es
+esquemático y sus geometrías son ficticias. Los pilotos dibujados quedan en el
+navegador donde se guardaron.
+
+El contrato del registro usa `schema: 1`, una lista `territories` y entradas
+con `id`, `version`, `name`, `type`, GeoJSON `geometry`, `source`, `date`,
+`coverage` y `resolution`. Cada resultado publicado usa `territory_id`,
+`territory_version` y `mes`. Cambiar la selección solo consulta esas claves.
+Para agregar una revisión se conserva la entrada anterior bajo su versión
+original y se agrega una entrada nueva con el mismo ID y una versión mayor.
+La vista compara filas, sin sumar poblaciones ni hogares entre territorios.
+
+La clave `deltax.territory.selection.v1` sincroniza la selección entre
+pestañas compatibles del mismo origen. El valor es una cadena JSON con la
+pareja ID y versión, o una cadena vacía para todos los registros. Las apps en
+otros orígenes requieren un servicio coordinador autorizado. Las solicitudes
+para cortes sin resultados quedan registradas como pendientes locales;
+hace falta un servicio autenticado para ejecutarlas.
+
+Quedan pendientes la conexión al registro central, los límites oficiales,
+las dos geometrías de San Carlos Dos, el procesamiento de nuevas ejecuciones
+y la verificación de un enlace de acceso.

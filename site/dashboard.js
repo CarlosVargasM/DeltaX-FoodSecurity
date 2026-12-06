@@ -1,6 +1,13 @@
 "use strict";
 
 const es = {
+  registry: "Registro territorial", search: "Buscar por nombre", level: "Nivel territorial", compare: "Comparar con",
+  noComparison: "Sin comparación", map: "Mapa territorial esquemático", version: "Versión", resolution: "Resolución",
+  spatialCoverage: "Cobertura de la fuente", registryHint: "Selecciona un territorio para consultar su procedencia.",
+  draw: "Dibujar piloto", pilotName: "Nombre del piloto", savePilot: "Guardar piloto", cancel: "Cancelar",
+  drawHint: "Marca al menos tres vértices sobre el mapa esquemático.", invalidPilot: "Introduce un nombre y un polígono válido.",
+  request: "Solicitar cálculo", needsRun: "Oferta, cobertura y acceso requieren cálculo para este corte.",
+  queued: "Solicitud guardada en este navegador. Falta conectar un servicio de ejecución.",
   demo: "Demostración sintética", title: "Disponibilidad y acceso alimentario",
   territory: "Territorio", period: "Mes", export: "Exportar CSV", chart: "Acceso alimentario de los hogares",
   reading: "Porcentaje de hogares de la muestra cuyo presupuesto mensual cubre la canasta ficticia.",
@@ -13,6 +20,13 @@ const es = {
   filters: "Filtros", otherLanguage: "English", otherLang: "en",
 };
 const en = {
+  registry: "Territory registry", search: "Search by name", level: "Territory level", compare: "Compare with",
+  noComparison: "No comparison", map: "Schematic territory map", version: "Version", resolution: "Resolution",
+  spatialCoverage: "Source coverage", registryHint: "Select a territory to see its provenance.",
+  draw: "Draw pilot", pilotName: "Pilot name", savePilot: "Save pilot", cancel: "Cancel",
+  drawHint: "Mark at least three vertices on the schematic map.", invalidPilot: "Enter a name and a valid polygon.",
+  request: "Request calculation", needsRun: "Supply, coverage and access require calculation for this selection.",
+  queued: "Request saved in this browser. A processing service still needs to be connected.",
   demo: "Synthetic demonstration", title: "Food availability and access",
   territory: "Territory", period: "Month", export: "Export CSV", chart: "Household food access",
   reading: "Share of sampled households whose monthly budget covers the fictional basket.",
@@ -28,12 +42,15 @@ const byId = (id) => document.getElementById(id);
 const columns = ["territorio", "mes", "oferta_neta_kg", "oferta_kg_por_persona", "cobertura_pct", "hogares", "acceso_pct"];
 let language = "es";
 let data;
+let selector;
 let failed = false;
 
 function selectedRows() {
   const territory = byId("territory").value;
+  const comparison = selector.comparison();
   const period = byId("period").value;
-  return data.rows.filter((row) => (!territory || row.territorio === territory) && (!period || row.mes === period));
+  return data.rows.filter((row) => (!territory || registry.key({id: row.territory_id, version: row.territory_version}) === territory ||
+    registry.key({id: row.territory_id, version: row.territory_version}) === comparison) && (!period || row.mes === period));
 }
 
 function render() {
@@ -53,9 +70,12 @@ function render() {
     }
     return;
   }
-  for (const id of ["territory", "period"]) {
-    byId(id).options[0].textContent = t.all;
-  }
+  byId("period").options[0].textContent = t.all;
+  const period = byId("period").value;
+  const hasResults = data.rows.some((row) =>
+    registry.key({id: row.territory_id, version: row.territory_version}) === selector.active() &&
+    (!period || row.mes === period));
+  selector.paint(t, language, hasResults, period);
   byId("source").textContent = data.source === "demo" ? t.demo : data.source;
   byId("date").textContent = [...new Set(data.rows.map((row) => row.mes))].sort().join(", ") || t.unavailable;
   byId("method").textContent = data.method ?? t.unavailable;
@@ -113,7 +133,7 @@ byId("language").addEventListener("click", () => {
   render();
 });
 byId("download").addEventListener("click", () => {
-  const headings = ["source", "method", "confidence", ...columns];
+  const headings = ["source", "method", "confidence", "territory_id", "territory_version", ...columns];
   const lines = selectedRows().map((row) => headings.map((key) => csvCell(row[key] ?? data[key])).join(","));
   const file = new Blob([[headings.join(","), ...lines].join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
@@ -123,15 +143,16 @@ byId("download").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 render();
-fetch("data.json")
+Promise.all([fetch("data.json")
   .then((response) => {
     if (!response.ok) throw new Error("HTTP " + response.status);
     return response.json();
   })
-  .then((payload) => {
+  , registry.load()])
+  .then(([payload, territories]) => {
     if (payload.source !== "demo" || !Array.isArray(payload.rows)) throw new Error("Invalid demo dataset");
     data = payload;
-    fillFilter("territory", "territorio");
+    selector = registry.mount(territories, byId, render);
     fillFilter("period", "mes");
     render();
   })

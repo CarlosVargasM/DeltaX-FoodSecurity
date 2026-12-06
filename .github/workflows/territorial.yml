@@ -1,7 +1,7 @@
 name: Territorial demo
 on:
   pull_request:
-    branches: [main]
+    branches: [main, codex/deltax-foodsecurity-territorial]
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,6 +21,7 @@ jobs:
       - run: git diff --exit-code -- site/data.json
       - run: python3 -m unittest discover -v
       - run: node --check site/dashboard.js
+      - run: node --check site/registry.js
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

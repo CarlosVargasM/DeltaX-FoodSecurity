@@ -6,6 +6,7 @@
 <title>DeltaX | Seguridad alimentaria</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.mjs"></script>
+<script type="module" src="national-series-ui.mjs"></script>
 </head>
 <body data-project="FoodSecurity" data-columns="comunidad,hogares_encuestados,hogares_inseguros,fecha,metodo,fuente">
 <main>
@@ -24,6 +25,7 @@
 <div class="scroll"><table hidden><thead></thead><tbody></tbody></table></div>
 <p><button id="download" disabled>Exportar resultados CSV</button></p>
 </section>
+<section aria-labelledby="wdi-title"><h2 id="wdi-title">Indicadores nacionales — Banco Mundial</h2><p>Consulta directa del país seleccionado. Datos nacionales, no estimaciones de una parcela ni resultados propios del programa.</p><div class="controls"><label>Indicador<select id="wdi-indicator"></select></label><label>Desde (año)<input id="wdi-start" type="number" min="1960" value="2015"></label><label>Hasta (año)<input id="wdi-end" type="number" min="1960" value="2025"></label><button type="button" id="wdi-query">Consultar fuente oficial</button><button type="button" id="wdi-export" disabled>Exportar serie</button></div><p><output id="wdi-status" aria-live="polite"></output></p><div class="scroll"><table><thead><tr><th>Año</th><th>Valor</th><th>Unidad</th></tr></thead><tbody id="wdi-rows"></tbody></table></div></section>
 </main>
 </body>
 </html>

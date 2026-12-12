@@ -1,45 +1,32 @@
-"""Exercise synthetic records in the public deployment with an isolated browser."""
+"""Verify the published cooperative selector against the live master."""
+import json
 import sys
-
-from playwright.sync_api import expect, sync_playwright
-
-
+from urllib.request import urlopen
+from playwright.sync_api import expect,sync_playwright
+MASTER="https://raw.githubusercontent.com/CarlosVargasM/DeltaX-MRV/main/engine/DeltaX-Master-Cooperatives.json"
 def verify(url):
+    with urlopen(MASTER,timeout=30) as response:
+        master=json.load(response)
+    expected={r["id"]:r["name"] for r in master}
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        page = browser.new_page(viewport={"width": 390, "height": 844})
-        errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        response = page.goto(url)
-        assert response and response.status == 200, response
-        rows = page.locator("#rows tr")
-        expect(rows).to_have_count(4)
-        page.get_by_role("button", name="Territorio ficticio A", exact=True).click()
-        expect(rows).to_have_count(2)
-        expect(rows.nth(1).locator("td").nth(2)).to_have_text("1100")
-        page.locator("#territory").select_option(label="Territorio ficticio B")
-        expect(rows.nth(1).locator("td").nth(2)).to_have_text("750")
-        expect(rows.nth(1).locator("td").nth(6)).to_have_text("—")
-        page.locator("#compare-territory").select_option(label="Territorio ficticio A")
-        page.locator("#period").select_option("2026-01")
-        expect(rows).to_have_count(2)
-        page.locator("#territory-search").fill("ficticio A")
-        expect(page.locator("#territory-map path")).to_have_count(1)
-        page.locator("#territory-search").fill("")
-        for name in ("Piloto de verificación A", "Piloto de verificación B"):
-            page.locator("#draw-territory").click()
-            page.locator("#pilot-name").fill(name)
-            for x, y in ((60, 40), (155, 40), (120, 100)):
-                page.locator("#territory-map").click(position={"x": x, "y": y})
-            page.locator("#pilot-form button[type=submit]").click()
-            expect(page.locator("#territory-meta")).to_contain_text(name)
-        page.reload()
-        expect(page.locator("#territory-meta")).to_contain_text("Piloto de verificación B")
-        page.locator("#territory").select_option(label="Piloto de verificación A")
-        expect(page.locator("#territory-meta")).to_contain_text("Piloto de verificación A")
-        assert not errors, errors
-        print("HTTP 200; registry, map, indicators, comparison and pilot recovery verified.")
-
-
-if __name__ == "__main__":
+        browser=playwright.chromium.launch(channel="chrome")
+        page=browser.new_page(viewport={"width":390,"height":844})
+        errors=[]
+        page.on("pageerror",lambda error:errors.append(str(error)))
+        response=page.goto(url.rstrip("/")+"/demo.html")
+        assert response and response.status==200
+        expect(page.locator("#territory option")).to_have_count(26,timeout=30000)
+        actual=page.locator("#territory option").evaluate_all("(opts)=>Object.fromEntries(opts.filter(o=>o.value).map(o=>[JSON.parse(o.value)[0],o.textContent]))")
+        assert actual==expected,actual
+        expect(page.locator("#territory-map circle")).to_have_count(sum(bool(r.get("reference") and isinstance(r["reference"].get("lat"),(int,float)) and isinstance(r["reference"].get("lon"),(int,float))) for r in master))
+        page.locator("#territory").select_option(label=expected["SV-05"])
+        expect(page.locator("#territory-meta")).to_contain_text(expected["SV-05"])
+        page.locator("#territory").select_option(label=expected["SV-06"])
+        expect(page.locator("#territory-meta")).to_contain_text(expected["SV-06"])
+        expect(page.locator("#rows tr")).to_have_count(0)
+        expect(page.locator("#download")).to_be_disabled()
+        assert not errors,errors
+        print("HTTP 200; 25 canonical cooperatives; no fabricated observations.")
+        browser.close()
+if __name__=="__main__":
     verify(sys.argv[1])

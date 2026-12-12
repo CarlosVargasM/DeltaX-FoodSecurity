@@ -22,7 +22,7 @@ jobs:
       - run: python3 -m unittest discover -v
       - run: node --check site/dashboard.js
       - run: node --check site/registry.js
-      - run: node --test tests/food-engine.test.mjs
+      - run: node --test tests/food-engine.test.mjs tests/local-food.test.mjs
       - run: node --input-type=module --check < site/terminal.js
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'

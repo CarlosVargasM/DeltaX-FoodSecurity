@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseWDI,commonYear,foodSignal,splitFIES} from '../site/food-engine.mjs';
+test('preserves zero and absence; same year',()=>{const m='SN.ITK.MSFI.ZS',row=(c,y,value)=>({countryiso3code:c,indicator:{id:m},date:String(y),value});const r=parseWDI([{pages:1},[row('SLV',2020,0),row('PER',2020,10),row('PER',2021,null)]],m,2020,2021);assert.equal(r.values.SLV[2020],0);assert.equal(commonYear(r.values,['SLV','PER']),2020);assert.equal(commonYear(r.values,['SLV','PAN']),null)});
+test('FIES split rejects invalid relation',()=>{assert.deepEqual(splitFIES(30,10),{severe:10,moderateOnly:20});assert.equal(splitFIES(10,30),null)});
+test('signal distinguishes directions and no data',()=>{assert.equal(foodSignal('SN.ITK.MSFI.ZS',20,15).kind,'deterioration');assert.equal(foodSignal('AG.PRD.FOOD.XD',90,100).delta,-10);assert.equal(foodSignal('SN.ITK.MSFI.ZS',null,15).kind,'missing')});

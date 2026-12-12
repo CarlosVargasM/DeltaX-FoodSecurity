@@ -10,7 +10,7 @@ def verify(url):
         page = browser.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        response = page.goto(url)
+        response = page.goto(url.rstrip('/') + '/demo.html')
         assert response and response.status == 200, response
         rows = page.locator("#rows tr")
         expect(rows).to_have_count(4)

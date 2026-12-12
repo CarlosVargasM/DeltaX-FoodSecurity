@@ -23,8 +23,19 @@ const registry = (() => {
     const response = await fetch("registry.json");
     if (!response.ok) throw new Error("HTTP " + response.status);
     const payload = await response.json();
-    if (payload.schema !== 1 || !Array.isArray(payload.territories)) throw new Error("Invalid territory registry");
-    return payload.territories;
+    if (payload.schema !== 1 || payload.master_url !== "https://raw.githubusercontent.com/CarlosVargasM/DeltaX-MRV/main/engine/DeltaX-Master-Cooperatives.json") throw new Error("Invalid master reference");
+    const responseMaster = await fetch(payload.master_url, {cache:"no-store"});
+    if (!responseMaster.ok) throw new Error("HTTP "+responseMaster.status);
+    const rows = await responseMaster.json();
+    const expected = new Set(Array.from({length:25}, (_,i)=>"SV-"+String(i+1).padStart(2,"0")));
+    if (!Array.isArray(rows) || rows.length!==25 || !rows.every(r=>expected.delete(r.id))) throw new Error("Invalid cooperative master");
+    return rows.map(r=>{
+      const p=r.reference;
+      const valid=Number.isFinite(p?.lat)&&Number.isFinite(p?.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
+      return {id:r.id,name:r.name,type:"cooperative",version:1,country:r.country,location:r.location,
+        area_ha:r.reported_area_ha,source:payload.master_url,date:null,resolution:null,coverage:"reference_point",
+        geometry:valid?{type:"Point",coordinates:[p.lon,p.lat]}:null};
+    });
   }
 
   function mount(base, byId, render) {
@@ -34,7 +45,7 @@ const registry = (() => {
     const form = byId("pilot-form");
     let saved = read(pilotsKey, []);
     let points = null;
-    const publicSelection = (value) => base.some((item) => item.coverage === "demo" && key(item) === value);
+    const publicSelection = (value) => base.some((item) => item.type === "cooperative" && key(item) === value);
     const sharedSelection = new URLSearchParams(location.hash.slice(1)).get("territory");
     let active = publicSelection(sharedSelection) ? sharedSelection : read(selectionKey, "");
     let message = "";
@@ -55,7 +66,7 @@ const registry = (() => {
     }
 
     function dimensions() {
-      const coords = items().flatMap((item) => rings(item.geometry).flat());
+      const coords = items().flatMap((item) => item.geometry?.type === "Point" ? [item.geometry.coordinates] : rings(item.geometry).flat());
       if (!coords.length) return [-180, -90, 180, 90];
       const xs = coords.map(([x]) => x);
       const ys = coords.map(([, y]) => y);
@@ -81,13 +92,22 @@ const registry = (() => {
       main.disabled = false;
       const [left, bottom, right, top] = dimensions();
       const project = ([x, y]) => [(x - left) * 640 / (right - left), (top - y) * 260 / (top - bottom)];
-      map.querySelectorAll("path, polyline").forEach((element) => element.remove());
+      map.querySelectorAll("path, polyline, circle").forEach((element) => element.remove());
       for (const item of visible) {
-        const shape = svg("path");
-        const polygon = rings(item.geometry);
-        if (!polygon.length) continue;
-        shape.setAttribute("d", polygon.map((ring) => "M" + ring.map(project).join(" L") + " Z").join(" "));
-        shape.setAttribute("fill-rule", "evenodd");
+        const point=item.geometry?.type==="Point";
+        const shape=svg(point?"circle":"path");
+        if(point){
+          const [x,y]=project(item.geometry.coordinates);
+          shape.setAttribute("cx",x);shape.setAttribute("cy",y);
+          shape.setAttribute("r",key(item)===main.value?7:4);
+          shape.setAttribute("fill",key(item)===main.value?"#efb04a":"#3b93c8");
+          shape.setAttribute("stroke","#152c40");shape.style.cursor="pointer";
+        }else{
+          const polygon=rings(item.geometry);
+          if(!polygon.length) continue;
+          shape.setAttribute("d",polygon.map(ring=>"M"+ring.map(project).join(" L")+" Z").join(" "));
+          shape.setAttribute("fill-rule","evenodd");
+        }
         shape.setAttribute("tabindex", points ? "-1" : "0");
         shape.setAttribute("role", "button");
         shape.setAttribute("aria-label", item.name);
@@ -99,7 +119,7 @@ const registry = (() => {
           if (!points && ["Enter", " "].includes(event.key)) {
             event.preventDefault();
             select(key(item));
-            [...map.querySelectorAll("path")].find((node) => node.getAttribute("aria-label") === item.name)?.focus();
+            [...map.querySelectorAll("path, circle")].find((node) => node.getAttribute("aria-label") === item.name)?.focus();
           }
         });
         map.append(shape);
@@ -111,9 +131,9 @@ const registry = (() => {
       }
       const selected = items().find((item) => key(item) === main.value);
       byId("territory-meta").textContent = selected
-        ? [selected.name, labels[lang][types.indexOf(selected.type)], selected.source, selected.date,
+        ? [selected.name, labels[lang][types.indexOf(selected.type)], selected.location, selected.area_ha == null ? null : selected.area_ha + (lang === "es" ? " hectáreas" : " hectares"), selected.source, selected.date,
           t.version + " " + selected.version, t.resolution + " " + (selected.resolution ?? t.unavailable),
-          t.spatialCoverage + " " + (selected.coverage === "demo" ? t.demo : selected.coverage ?? t.unavailable)].join(" · ")
+          t.spatialCoverage + " " + (selected.coverage === "demo" ? (lang === "es" ? "Piloto local" : "Local pilot") : selected.coverage === "reference_point" ? (lang === "es" ? "Punto de referencia" : "Reference point") : selected.coverage ?? t.unavailable)].filter(v=>v!=null).join(" · ")
         : t.registryHint;
       const share = byId("share-territory");
       share.hidden = !publicSelection(main.value);

@@ -1,7 +1,7 @@
 "use strict";
 
 const es = {
-  territoryLink: "Enlace al territorio demo",
+  territoryLink: "Enlace al territorio",
   registry: "Registro territorial", search: "Buscar por nombre", level: "Nivel territorial", compare: "Comparar con",
   noComparison: "Sin comparación", map: "Mapa territorial esquemático", version: "Versión", resolution: "Resolución",
   spatialCoverage: "Cobertura de la fuente", registryHint: "Selecciona un territorio para consultar su procedencia.",
@@ -9,9 +9,9 @@ const es = {
   drawHint: "Marca al menos tres vértices sobre el mapa esquemático.", invalidPilot: "Introduce un nombre y un polígono válido.",
   request: "Solicitar cálculo", needsRun: "Oferta, cobertura y acceso requieren cálculo para este corte.",
   queued: "Solicitud guardada en este navegador. Falta conectar un servicio de ejecución.",
-  demo: "Demostración sintética", title: "Disponibilidad y acceso alimentario",
+  demo: "Registro de cooperativas DeltaX", title: "Disponibilidad y acceso alimentario",
   territory: "Territorio", period: "Mes", export: "Exportar CSV", chart: "Acceso alimentario de los hogares",
-  reading: "Porcentaje de hogares de la muestra cuyo presupuesto mensual cubre la canasta ficticia.",
+  reading: "Porcentaje de hogares de la muestra cuyo presupuesto mensual cubre la canasta alimentaria.",
   table: "Indicadores territoriales", net: "Oferta neta (kg)", perPerson: "kg/persona",
   coverage: "Cobertura (%)", households: "Hogares", access: "Acceso (%)",
   suppression: "Los resultados familiares suprimidos se muestran con un guion.",
@@ -21,7 +21,7 @@ const es = {
   filters: "Filtros", otherLanguage: "English", otherLang: "en",
 };
 const en = {
-  territoryLink: "Demo territory link",
+  territoryLink: "Territory link",
   registry: "Territory registry", search: "Search by name", level: "Territory level", compare: "Compare with",
   noComparison: "No comparison", map: "Schematic territory map", version: "Version", resolution: "Resolution",
   spatialCoverage: "Source coverage", registryHint: "Select a territory to see its provenance.",
@@ -29,9 +29,9 @@ const en = {
   drawHint: "Mark at least three vertices on the schematic map.", invalidPilot: "Enter a name and a valid polygon.",
   request: "Request calculation", needsRun: "Supply, coverage and access require calculation for this selection.",
   queued: "Request saved in this browser. A processing service still needs to be connected.",
-  demo: "Synthetic demonstration", title: "Food availability and access",
+  demo: "DeltaX cooperative registry", title: "Food availability and access",
   territory: "Territory", period: "Month", export: "Export CSV", chart: "Household food access",
-  reading: "Share of sampled households whose monthly budget covers the fictional basket.",
+  reading: "Share of sampled households whose monthly budget covers the food basket.",
   table: "Territorial indicators", net: "Net supply (kg)", perPerson: "kg/person",
   coverage: "Coverage (%)", households: "Households", access: "Access (%)",
   suppression: "Suppressed household results are shown with a dash.",
@@ -78,7 +78,7 @@ function render() {
     registry.key({id: row.territory_id, version: row.territory_version}) === selector.active() &&
     (!period || row.mes === period));
   selector.paint(t, language, hasResults, period);
-  byId("source").textContent = data.source === "demo" ? t.demo : data.source;
+  byId("source").textContent = data.source ?? t.unavailable;
   byId("date").textContent = [...new Set(data.rows.map((row) => row.mes))].sort().join(", ") || t.unavailable;
   byId("method").textContent = data.method ?? t.unavailable;
   byId("confidence").textContent = data.confidence ?? t.unavailable;
@@ -140,7 +140,7 @@ byId("download").addEventListener("click", () => {
   const file = new Blob([[headings.join(","), ...lines].join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download = "deltax-foodsecurity-demo.csv";
+  link.download = "deltax-foodsecurity.csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
@@ -152,8 +152,11 @@ Promise.all([fetch("data.json")
   })
   , registry.load()])
   .then(([payload, territories]) => {
-    if (payload.source !== "demo" || !Array.isArray(payload.rows)) throw new Error("Invalid demo dataset");
-    data = payload;
+    if (!Array.isArray(payload.rows) || payload.source === "demo" ||
+        (payload.rows.length && (typeof payload.source !== "string" || !payload.source.trim()))) throw new Error("Invalid operational dataset");
+    const names=new Map(territories.map(r=>[r.id,r.name]));
+    if(payload.rows.some(r=>!names.has(r.territory_id)||r.territory_version!==1)) throw new Error("Unknown cooperative in food observations");
+    data={...payload,rows:payload.rows.map(r=>({...r,territorio:names.get(r.territory_id)}))};
     selector = registry.mount(territories, byId, render);
     fillFilter("period", "mes");
     render();

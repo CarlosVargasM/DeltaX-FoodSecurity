@@ -1,21 +1,9 @@
-"""Genera una publicación estática de cohortes ficticias predefinidas."""
-
+"""Validate observed food-security results against the canonical cooperative master."""
 import json
-from dataclasses import replace
 from pathlib import Path
-
-from disponibilidad import EJEMPLOS
-
+from urllib.request import urlopen
+ROOT = Path(__file__).resolve().parent
 MIN_HOGARES = 10
-CESTA_CLP = 50000
-# Presupuestos mensuales ficticios. El orden no identifica ni vincula hogares.
-COHORTES = (
-    ("demo:territory-a", replace(EJEMPLOS[0], mes="2025-12", produccion_kg=800), (40000,) * 5 + (60000,) * 5),
-    ("demo:territory-a", EJEMPLOS[0], (40000,) * 3 + (50000,) * 7),
-    ("demo:territory-b", replace(EJEMPLOS[1], mes="2025-12", produccion_kg=500), (40000,) * 6 + (60000,) * 4),
-    ("demo:territory-b", EJEMPLOS[1], (40000,) * 3 + (60000,) * 4),
-)
-
 
 def acceso(presupuestos, costo_cesta):
     """Publica el tamaño y la proporción solo para cohortes de tamaño suficiente."""
@@ -27,25 +15,35 @@ def acceso(presupuestos, costo_cesta):
     cubren_cesta = sum(presupuesto >= costo_cesta for presupuesto in presupuestos)
     return {"hogares": hogares, "acceso_pct": 100 * cubren_cesta / hogares}
 
+def load_master():
+    config = json.loads((ROOT / "site/registry.json").read_text(encoding="utf-8"))
+    with urlopen(config["master_url"], timeout=30) as response:
+        rows = json.load(response)
+    expected = {f"SV-{i:02d}" for i in range(1, 26)}
+    if not isinstance(rows, list) or len(rows) != 25 or {r["id"] for r in rows} != expected:
+        raise ValueError("Invalid cooperative master")
+    return rows
 
-def publicacion():
-    return {
-        "source": "demo",
-        "method": "fixed-cohort-price-ratio-v1",
-        "confidence": None,
-        "rows": [
-            {
-                **balance.indicadores(),
-                "territory_id": territory_id,
-                "territory_version": 1,
-                **acceso(presupuestos, CESTA_CLP),
-            }
-            for territory_id, balance, presupuestos in COHORTES
-        ],
-    }
-
+def publicacion(master=None, payload=None):
+    """Preserve observed results only; never generate example measurements."""
+    if master is None:
+        master = load_master()
+    if payload is None:
+        payload = json.loads((ROOT / "site/data.json").read_text(encoding="utf-8"))
+    ids = {r["id"] for r in master}
+    rows = payload["rows"]
+    source = payload.get("source")
+    if not isinstance(rows, list) or source == "demo" or (rows and (not isinstance(source, str) or not source.strip())):
+        raise ValueError("Invalid operational results")
+    keys = set()
+    for row in rows:
+        key = (row["territory_id"], row["territory_version"], row["mes"])
+        if key[0] not in ids or key[1] != 1 or key in keys:
+            raise ValueError("Invalid or repeated cooperative observation")
+        keys.add(key)
+    return payload
 
 if __name__ == "__main__":
-    salida = Path(__file__).resolve().parent / "site" / "data.json"
-    salida.parent.mkdir(exist_ok=True)
-    salida.write_text(json.dumps(publicacion(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    master = load_master()
+    data = publicacion(master)
+    print(f"Cooperativas: {len(master)}; observaciones reales: {len(data['rows'])}")

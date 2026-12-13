@@ -29,8 +29,13 @@ const registry = (() => {
     const rows = await responseMaster.json();
     const expected = new Set(Array.from({length:25}, (_,i)=>"SV-"+String(i+1).padStart(2,"0")));
     if (!Array.isArray(rows) || rows.length!==25 || !rows.every(r=>expected.delete(r.id))) throw new Error("Invalid cooperative master");
+    const gr=await fetch(payload.master_url.replace("DeltaX-Master-Cooperatives.json","DeltaX-Master-Geometries.json"),{cache:"no-store"});
+    if(!gr.ok)throw new Error("Geometry HTTP "+gr.status);
+    const geometry=await gr.json();
     return rows.map(r=>{
-      const p=r.reference;
+      const rec=geometry.cooperatives[r.id];
+      if(!rec||rec.cooperative_id!==r.id||rec.target_ha!==r.reported_area_ha)throw new Error("Geometry ID mismatch");
+      const p=rec.reference;
       const valid=Number.isFinite(p?.lat)&&Number.isFinite(p?.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
       return {id:r.id,name:r.name,type:"cooperative",version:1,country:r.country,location:r.location,
         area_ha:r.reported_area_ha,source:payload.master_url,date:null,resolution:null,coverage:"reference_point",

@@ -7,6 +7,9 @@ MASTER="https://raw.githubusercontent.com/CarlosVargasM/DeltaX-MRV/main/engine/D
 def verify(url):
     with urlopen(MASTER,timeout=30) as response:
         master=json.load(response)
+    with urlopen(MASTER.replace("DeltaX-Master-Cooperatives.json","DeltaX-Master-Geometries.json"),timeout=30) as response:
+        geometry=json.load(response)["cooperatives"]
+    master=[{**r,"reference":geometry[r["id"]]["reference"]} for r in master]
     expected={r["id"]:r["name"] for r in master}
     with sync_playwright() as playwright:
         browser=playwright.chromium.launch(channel="chrome")
